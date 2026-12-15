@@ -1,0 +1,1 @@
+<%- include('../partials/top') %><div class="wrap"><%- include('nav') %><h1 class="title">ADMIN</h1><div class="grid"><% for (const c of counts) { %><a class="card" href="/admin/<%= sections[c.key] ? '' : 'inbox/' %><%= c.key %>"><h3><%= c.title %></h3><div class="name"><%= c.n %></div></a><% } %></div></div><%- include('../partials/bottom') %>

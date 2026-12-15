@@ -1,0 +1,9 @@
+<%- include('../partials/top') %><div class="wrap narrow"><%- include('nav') %><h1 class="title"><%= title %></h1>
+<form method="post" action="/admin/<%= section.key %>/<%= row.id || 'new' %>" enctype="multipart/form-data" class="stack"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<% for (const f of section.fields) { const v = row[f.name] ?? ''; %><label><%= f.name.replace('_', ' ') %>
+<% if (f.type === 'textarea') { %><textarea name="<%= f.name %>" <%= f.required ? 'required' : '' %>><%= v %></textarea>
+<% } else if (f.type === 'select') { %><select name="<%= f.name %>"><% for (const o of f.options) { %><option <%= o === v ? 'selected' : '' %>><%= o %></option><% } %></select>
+<% } else if (f.type === 'checkbox') { %><input type="checkbox" name="<%= f.name %>" value="1" <%= v ? 'checked' : '' %>>
+<% } else if (f.type === 'file') { %><input type="file" name="image" accept="image/png,image/jpeg,image/webp">
+<% } else { %><input type="<%= f.type %>" name="<%= f.name %>" value="<%= v %>" <%= f.type === 'number' ? 'min=0' : '' %> <%= f.required ? 'required' : '' %>><% } %></label><% } %>
+<button class="btn">SAVE</button></form></div><%- include('../partials/bottom') %>

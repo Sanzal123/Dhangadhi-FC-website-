@@ -1,0 +1,2 @@
+<%- include('../partials/top') %><div class="wrap narrow"><h1 class="title">ADMIN LOGIN</h1><% if (error) { %><p class="empty" role="alert"><%= error %></p><% } %>
+<form method="post" action="/admin/login" class="stack"><input type="hidden" name="_csrf" value="<%= csrf %>"><label>Password<input type="password" name="password" required autofocus></label><button class="btn">LOG IN</button></form></div><%- include('../partials/bottom') %>

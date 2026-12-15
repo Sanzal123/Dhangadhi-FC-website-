@@ -1,0 +1,14 @@
+<%- include('../partials/top') %><div class="wrap admin-list"><%- include('nav') %><h1 class="title"><%= section.title %></h1><a class="btn" href="/admin/<%= section.key %>/new">ADD NEW</a>
+<% for (const r of rows) { %>
+<div class="card row between">
+  <span>#<%= r.id %> <strong><%= r.title || r.name || r.opponent || r.quote %></strong></span>
+  <div class="row admin-actions">
+    <a class="btn" href="/admin/<%= section.key %>/<%= r.id %>">EDIT</a>
+    <form method="post" action="/admin/<%= section.key %>/<%= r.id %>/delete" onsubmit="return confirm('Delete this item?')">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn line" type="submit">DELETE</button>
+    </form>
+  </div>
+</div>
+<% } %>
+</div><%- include('../partials/bottom') %>

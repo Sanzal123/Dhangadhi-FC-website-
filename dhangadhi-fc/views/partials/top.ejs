@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %> | Dhangadhi FC</title>
+<link rel="icon" href="/assets/crest.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@700;800&family=Kalam:wght@700&display=swap">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="site"><div class="bar">
+  <a class="brand" href="/"><img src="/assets/crest.png" alt="" width="46">DHANGADHI FC</a>
+  <nav class="row">
+    <% for (const [url, label] of [['/matches','MATCHES'],['/squad','SQUAD'],['/news','NEWS'],['/shop','SHOP'],['/sponsors','SPONSORS'],['/contact','CONTACT']]) { %>
+      <a href="<%= url %>" class="<%= path.startsWith(url) ? 'active' : '' %>"><%= label %></a>
+    <% } %>
+  </nav>
+  <div class="row"><a class="btn" href="/matches">MATCH CENTRE</a></div>
+</div></header>
+<main>
