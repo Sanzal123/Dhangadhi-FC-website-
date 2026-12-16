@@ -8,17 +8,18 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "build": "vite build client",
+    "build": "vite build",
     "dev:server": "node --watch-path=src src/server.js",
     "dev:client": "vite",
     "reset-password": "node src/reset-password.js"
   },
   "dependencies": {
+    "connect-mongo": "^6.0.0",
     "dotenv": "^16.6.1",
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "express-session": "^1.19.0",
-    "mongodb": "^7.10.0",
+    "mongodb": "^7.10.1",
     "multer": "^2.5.0",
     "mysql2": "^3.15.3",
     "nodemailer": "^10.6.3",

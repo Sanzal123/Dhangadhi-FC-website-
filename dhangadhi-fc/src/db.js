@@ -1,157 +1,77 @@
 const path = require('node:path');
 const crypto = require('node:crypto');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
-const mysql = require('mysql2/promise');
+const { MongoClient } = require('mongodb');
 
-const connectionOptions = {
-  host: process.env.MYSQL_HOST || 'localhost',
-  port: Number(process.env.MYSQL_PORT || 3306),
-  user: process.env.MYSQL_USER || 'root',
-  password: process.env.MYSQL_PASSWORD || '',
-  database: process.env.MYSQL_DATABASE || 'dhangadhi_fc',
-  charset: 'utf8mb4',
-};
+const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/dhangadhi_fc';
+const dbName = process.env.MONGODB_DB || 'dhangadhi_fc';
+const NUMBERED = ['news', 'players', 'staff', 'matches', 'products', 'sponsors', 'quotes', 'subscribers', 'messages', 'users', 'orders'];
+const STAMPED = ['users', 'orders', 'messages', 'subscribers'];
 
+let client;
 let db;
 
-async function initializeSchema() {
-  const admin = await mysql.createConnection({
-    host: connectionOptions.host,
-    port: connectionOptions.port,
-    user: connectionOptions.user,
-    password: connectionOptions.password,
-  });
-  await admin.query(
-    'CREATE DATABASE IF NOT EXISTS ?? CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci',
-    [connectionOptions.database]
-  );
-  await admin.end();
-
-  db = await mysql.createPool({ ...connectionOptions, waitForConnections: true, connectionLimit: 10 });
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS settings (
-      \`key\` VARCHAR(191) PRIMARY KEY, value TEXT NOT NULL
-    )
-  `);
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS news (
-      id INTEGER PRIMARY KEY AUTO_INCREMENT, title TEXT NOT NULL, category VARCHAR(191) NOT NULL,
-      summary TEXT, body TEXT, date VARCHAR(191), image TEXT
-    )
-  `);
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS players (
-      id INTEGER PRIMARY KEY AUTO_INCREMENT, name TEXT NOT NULL, number INTEGER,
-      position VARCHAR(191) NOT NULL, nickname TEXT, bio TEXT, appearances INTEGER DEFAULT 0,
-      goals INTEGER DEFAULT 0, assists INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, image TEXT
-    )
-  `);
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS staff (
-      id INTEGER PRIMARY KEY AUTO_INCREMENT, role VARCHAR(191) NOT NULL, name TEXT NOT NULL, bio TEXT, image TEXT
-    )
-  `);
-  const [staffBioColumn] = await db.query("SHOW COLUMNS FROM staff LIKE 'bio'");
-  if (!staffBioColumn.length) await db.query('ALTER TABLE staff ADD COLUMN bio TEXT');
-  const [staffImageColumn] = await db.query("SHOW COLUMNS FROM staff LIKE 'image'");
-  if (!staffImageColumn.length) await db.query('ALTER TABLE staff ADD COLUMN image TEXT');
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS matches (
-      id INTEGER PRIMARY KEY AUTO_INCREMENT, opponent TEXT NOT NULL, stage TEXT, home_away VARCHAR(191) NOT NULL,
-      kickoff TEXT, venue TEXT, status VARCHAR(191) NOT NULL, our_score INTEGER, their_score INTEGER, report TEXT
-    )
-  `);
-  const [matchStageColumn] = await db.query("SHOW COLUMNS FROM matches LIKE 'stage'");
-  if (!matchStageColumn.length) await db.query('ALTER TABLE matches ADD COLUMN stage TEXT');
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS products (
-      id INTEGER PRIMARY KEY AUTO_INCREMENT, name TEXT NOT NULL, price INTEGER NOT NULL,
-      custom_price INTEGER, sizes TEXT, stock INTEGER DEFAULT 0, description TEXT, image TEXT
-    )
-  `);
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS sponsors (
-      id INTEGER PRIMARY KEY AUTO_INCREMENT, name TEXT NOT NULL, link TEXT, sort INTEGER DEFAULT 0, image TEXT
-    )
-  `);
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS quotes (
-      id INTEGER PRIMARY KEY AUTO_INCREMENT, quote TEXT NOT NULL, name TEXT, town TEXT, approved INTEGER DEFAULT 0
-    )
-  `);
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS subscribers (
-      id INTEGER PRIMARY KEY AUTO_INCREMENT, email VARCHAR(191) NOT NULL UNIQUE,
-      created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS messages (
-      id INTEGER PRIMARY KEY AUTO_INCREMENT, name TEXT, email TEXT, topic TEXT, message TEXT,
-      created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTO_INCREMENT, name VARCHAR(80) NOT NULL,
-      email VARCHAR(191) NOT NULL UNIQUE, phone VARCHAR(30) NOT NULL DEFAULT '',
-      password_hash VARCHAR(191) NOT NULL, email_verified TINYINT NOT NULL DEFAULT 1,
-      verification_token_hash CHAR(64) NULL, verification_expires DATETIME NULL,
-      verification_sent_at DATETIME NULL, created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-  const [emailVerifiedColumn] = await db.query("SHOW COLUMNS FROM users LIKE 'email_verified'");
-  if (!emailVerifiedColumn.length) await db.query('ALTER TABLE users ADD COLUMN email_verified TINYINT NOT NULL DEFAULT 1');
-  const [verificationHashColumn] = await db.query("SHOW COLUMNS FROM users LIKE 'verification_token_hash'");
-  if (!verificationHashColumn.length) await db.query('ALTER TABLE users ADD COLUMN verification_token_hash CHAR(64) NULL');
-  const [verificationExpiryColumn] = await db.query("SHOW COLUMNS FROM users LIKE 'verification_expires'");
-  if (!verificationExpiryColumn.length) await db.query('ALTER TABLE users ADD COLUMN verification_expires DATETIME NULL');
-  const [verificationSentColumn] = await db.query("SHOW COLUMNS FROM users LIKE 'verification_sent_at'");
-  if (!verificationSentColumn.length) await db.query('ALTER TABLE users ADD COLUMN verification_sent_at DATETIME NULL');
-  const [verificationHashIndex] = await db.query("SHOW INDEX FROM users WHERE Key_name = 'users_verification_token_idx'");
-  if (!verificationHashIndex.length) await db.query('CREATE INDEX users_verification_token_idx ON users (verification_token_hash)');
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS orders (
-      id INTEGER PRIMARY KEY AUTO_INCREMENT, name TEXT, phone TEXT, address TEXT, items TEXT,
-      total INTEGER, status VARCHAR(191) DEFAULT 'new', user_id INTEGER NULL,
-      created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-  const [orderUserIdColumn] = await db.query("SHOW COLUMNS FROM orders LIKE 'user_id'");
-  if (!orderUserIdColumn.length) await db.query('ALTER TABLE orders ADD COLUMN user_id INTEGER NULL');
-  const [orderUserIdIndex] = await db.query("SHOW INDEX FROM orders WHERE Key_name = 'orders_user_id_idx'");
-  if (!orderUserIdIndex.length) await db.query('CREATE INDEX orders_user_id_idx ON orders (user_id)');
-}
-
 async function initDb() {
-  await initializeSchema();
+  client = new MongoClient(uri, { serverSelectionTimeoutMS: 15000 });
+  await client.connect();
+  db = client.db(dbName);
+  // Every record keeps a simple number called id, so links like /news/3 keep working
+  for (const table of NUMBERED) await db.collection(table).createIndex({ id: 1 }, { unique: true });
+  await db.collection('settings').createIndex({ key: 1 }, { unique: true });
+  await db.collection('users').createIndex({ email: 1 }, { unique: true });
+  await db.collection('users').createIndex({ verification_token_hash: 1 });
+  await db.collection('subscribers').createIndex({ email: 1 }, { unique: true });
+  await db.collection('orders').createIndex({ user_id: 1 });
 }
 
-async function all(sql, ...params) {
-  const [rows] = await db.query(sql, params);
-  return rows;
+const col = (table) => db.collection(table);
+const noId = { projection: { _id: 0 } };
+// Turns "12" from a web address into the number 12; anything else matches nothing
+const toId = (value) => (/^\d{1,12}$/.test(String(value)) ? Number(value) : -1);
+
+async function nextId(table) {
+  const result = await db.collection('counters').findOneAndUpdate(
+    { _id: table }, { $inc: { seq: 1 } }, { upsert: true, returnDocument: 'after' }
+  );
+  return (result?.value ?? result).seq;
 }
-async function get(sql, ...params) {
-  const [rows] = await db.query(sql, params);
-  return rows[0];
+
+function all(table, filter = {}, { sort, limit } = {}) {
+  let cursor = col(table).find(filter, noId);
+  if (sort) cursor = cursor.sort(sort);
+  if (limit) cursor = cursor.limit(limit);
+  return cursor.toArray();
 }
-async function run(sql, ...params) {
-  const [result] = await db.query(sql, params);
-  return { changes: result.affectedRows, insertId: result.insertId };
+async function get(table, filter = {}, options = {}) {
+  return (await all(table, filter, { ...options, limit: 1 }))[0];
 }
 async function insert(table, row) {
-  const keys = Object.keys(row);
-  const result = await run(
-    `INSERT INTO ${table} (${keys.map((key) => `\`${key}\``).join(',')}) VALUES (${keys.map(() => '?').join(',')})`,
-    ...Object.values(row)
-  );
-  return result;
+  const id = await nextId(table);
+  const doc = { id, ...row };
+  if (STAMPED.includes(table)) doc.created = new Date();
+  await col(table).insertOne(doc);
+  return { insertId: id, changes: 1 };
 }
+async function update(table, filter, set) {
+  if (!Object.keys(set).length) return { changes: 0 };
+  const result = await col(table).updateOne(filter, { $set: set });
+  return { changes: result.matchedCount };
+}
+async function updateAll(table, filter, set) {
+  const result = await col(table).updateMany(filter, { $set: set });
+  return { changes: result.matchedCount };
+}
+async function remove(table, filter) {
+  const result = await col(table).deleteOne(filter);
+  return { changes: result.deletedCount };
+}
+const count = (table, filter = {}) => col(table).countDocuments(filter);
+
 async function getSetting(key) {
-  return (await get('SELECT `value` FROM settings WHERE `key` = ?', key))?.value;
+  return (await col('settings').findOne({ key }))?.value;
 }
 async function setSetting(key, value) {
-  return run('INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)', key, value);
+  return col('settings').updateOne({ key }, { $set: { value } }, { upsert: true });
 }
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -170,6 +90,6 @@ async function newAdminPassword() {
 }
 
 module.exports = {
-  getPool: () => db, initDb, all, get, run, insert, getSetting, setSetting,
-  hashPassword, checkPassword, newAdminPassword,
+  initDb, getClient: () => client, getDbName: () => dbName, col, toId, all, get, insert, update, updateAll, remove, count,
+  getSetting, setSetting, hashPassword, checkPassword, newAdminPassword,
 };

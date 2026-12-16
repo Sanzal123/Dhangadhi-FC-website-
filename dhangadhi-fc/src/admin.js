@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const crypto = require('node:crypto');
 const express = require('express');
 const multer = require('multer');
-const { all, get, run, insert, getSetting, checkPassword } = require('./db');
+const { all, get, insert, update, updateAll, remove, count, toId, getSetting, checkPassword } = require('./db');
 
 const f = (name, type = 'text', extra = {}) => ({ name, type, ...extra });
 const required = { required: true };
@@ -61,17 +61,17 @@ module.exports = (checkToken) => {
   router.post('/logout', (req, res) => req.session.destroy(() => res.redirect('/')));
 
   router.get('/', async (req, res) => {
-    const counts = await Promise.all(Object.keys({ ...SECTIONS, ...INBOX }).map(async (key) => ({ key, title: SECTIONS[key]?.title || INBOX[key], n: (await get(`SELECT COUNT(*) AS n FROM ${key}`)).n })));
+    const counts = await Promise.all(Object.keys({ ...SECTIONS, ...INBOX }).map(async (key) => ({ key, title: SECTIONS[key]?.title || INBOX[key], n: await count(key) })));
     res.render('admin/home', { title: 'Admin', counts });
   });
 
   router.get('/inbox/:table', async (req, res, next) => {
     const t = req.params.table;
     if (!Object.hasOwn(INBOX, t)) return next();
-    res.render('admin/inbox', { title: INBOX[t], table: t, rows: await all(`SELECT * FROM ${t} ORDER BY id DESC`) });
+    res.render('admin/inbox', { title: INBOX[t], table: t, rows: await all(t, {}, { sort: { id: -1 } }) });
   });
   router.post('/inbox/orders/:id/done', async (req, res) => {
-    await run("UPDATE orders SET status = 'done' WHERE id = ?", req.params.id);
+    await update('orders', { id: toId(req.params.id) }, { status: 'done' });
     res.redirect('/admin/inbox/orders');
   });
 
@@ -80,10 +80,10 @@ module.exports = (checkToken) => {
     req.section = { key, ...SECTIONS[key] };
     next();
   });
-  router.get('/:section', async (req, res) => res.render('admin/list', { title: req.section.title, section: req.section, rows: await all(`SELECT * FROM ${req.section.key} ORDER BY id DESC`) }));
+  router.get('/:section', async (req, res) => res.render('admin/list', { title: req.section.title, section: req.section, rows: await all(req.section.key, {}, { sort: { id: -1 } }) }));
   router.get('/:section/new', (req, res) => res.render('admin/form', { title: `Add: ${req.section.title}`, section: req.section, row: {} }));
   router.get('/:section/:id', async (req, res, next) => {
-    const row = await get(`SELECT * FROM ${req.section.key} WHERE id = ?`, req.params.id);
+    const row = await get(req.section.key, { id: toId(req.params.id) });
     return row ? res.render('admin/form', { title: `Edit: ${req.section.title}`, section: req.section, row }) : next();
   });
 
@@ -108,15 +108,15 @@ module.exports = (checkToken) => {
       else row[field.name] = value;
       if (field.required && !value) return res.status(400).send(`${field.name} is required.`);
     }
-    if (key === 'players' && row.featured) await run('UPDATE players SET featured = 0');
-    if (req.params.id) await run(`UPDATE ${key} SET ${Object.keys(row).map((k) => `\`${k}\` = ?`).join(', ')} WHERE id = ?`, ...Object.values(row), req.params.id);
+    if (key === 'players' && row.featured) await updateAll('players', {}, { featured: 0 });
+    if (req.params.id) await update(key, { id: toId(req.params.id) }, row);
     else await insert(key, row);
     res.redirect(`/admin/${key}`);
   }
   router.post('/:section/new', upload.single('image'), checkToken, save);
   router.post('/:section/:id', upload.single('image'), checkToken, save);
   router.post('/:section/:id/delete', async (req, res) => {
-    await run(`DELETE FROM ${req.section.key} WHERE id = ?`, req.params.id);
+    await remove(req.section.key, { id: toId(req.params.id) });
     res.redirect(`/admin/${req.section.key}`);
   });
   return router;

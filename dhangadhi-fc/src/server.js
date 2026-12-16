@@ -2,7 +2,9 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const express = require('express');
 const session = require('express-session');
-const { initDb, getSetting, setSetting, newAdminPassword } = require('./db');
+const mongoStore = require('connect-mongo');
+const MongoStore = mongoStore.default || mongoStore;
+const { initDb, getClient, getDbName, getSetting, setSetting, newAdminPassword } = require('./db');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -22,6 +24,8 @@ async function start() {
     secret: await getSetting('session_secret'),
     resave: false,
     saveUninitialized: false,
+    // Sessions live in MongoDB, so logins and carts survive a restart
+    store: MongoStore.create({ client: getClient(), dbName: getDbName(), collectionName: 'sessions', ttl: 8 * 60 * 60, touchAfter: 24 * 60 * 60 }),
     cookie: { httpOnly: true, sameSite: 'lax', maxAge: 1000 * 60 * 60 * 8 },
   }));
 
