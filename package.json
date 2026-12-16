@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "build": "vite build",
+    "build": "vite build client",
     "dev:server": "node --watch-path=src src/server.js",
     "dev:client": "vite",
     "reset-password": "node src/reset-password.js"
