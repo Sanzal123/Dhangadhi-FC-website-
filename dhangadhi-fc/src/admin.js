@@ -11,7 +11,26 @@ const required = { required: true };
 // One entry per table: add a field here and it appears in the admin form
 const SECTIONS = {
   news: { title: 'News', fields: [f('title', 'text', required), f('category', 'select', { options: ['MATCH REPORT', 'CLUB NEWS', 'FANS'] }), f('date', 'date'), f('summary', 'textarea'), f('body', 'textarea'), f('image', 'file')] },
-  players: { title: 'Players', fields: [f('name', 'text', required), f('number', 'number'), f('position', 'select', { options: ['Goalkeeper', 'Defender', 'Midfielder', 'Forward', 'Winger', 'Striker'] }), f('nickname'), f('bio', 'textarea'), f('appearances', 'number'), f('goals', 'number'), f('assists', 'number'), f('featured', 'checkbox'), f('image', 'file')] },
+players: {
+  title: 'Players',
+  fields: [
+    f('name', 'text', required),
+    f('number', 'number'),
+    f('position', 'select', { options: ['Goalkeeper', 'Defender', 'Midfielder', 'Forward', 'Winger', 'Striker'] }),
+    f('nickname'),
+    f('bio', 'textarea'),
+    f('appearances', 'number'),
+    f('starts', 'number'),
+    f('minutes_played', 'number'),
+    f('goals', 'number'),
+    f('assists', 'number'),
+    f('clean_sheets', 'number'),
+    f('yellow_cards', 'number'),
+    f('red_cards', 'number'),
+    f('featured', 'checkbox'),
+    f('image', 'file')
+  ]
+},
   staff: { title: 'Staff', fields: [f('role', 'text', required), f('name', 'text', required), f('bio', 'textarea'), f('image', 'file')] },
   matches: { title: 'Matches', fields: [f('opponent', 'text', required), f('stage'), f('home_away', 'select', { options: ['home', 'away', 'neutral'] }), f('kickoff', 'datetime-local'), f('venue'), f('status', 'select', { options: ['scheduled', 'finished'] }), f('our_score', 'number'), f('their_score', 'number'), f('report', 'textarea')] },
   products: { title: 'Products', fields: [f('name', 'text', required), f('price', 'number', required), f('custom_price', 'number'), f('sizes'), f('stock', 'number'), f('description', 'textarea'), f('image', 'file')] },

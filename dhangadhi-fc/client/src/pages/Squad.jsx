@@ -7,8 +7,27 @@ const GROUPS = [['Goalkeeper', 'GOALKEEPERS', 'Between the posts'], ['Defender',
 const FILTERS = ['ALL', ...GROUPS.map((g) => g[1]), 'STAFF'];
 
 const Stats = ({ player }) => {
-  const { t } = useLanguage();
-  return <div className="row stats">{['appearances', 'goals', 'assists'].filter((key) => Number(player[key]) > 0).map((key) => <div key={key}><div className="stat">{player[key]}</div><strong>{t(key)}</strong></div>)}</div>;
+  const statistics = [
+    ['appearances', 'Appearances'],
+    ['starts', 'Starts'],
+    ['minutes_played', 'Minutes Played'],
+    ['goals', 'Goals'],
+    ['assists', 'Assists'],
+    ['clean_sheets', 'Clean Sheets'],
+    ['yellow_cards', 'Yellow Cards'],
+    ['red_cards', 'Red Cards']
+  ];
+
+  return (
+    <div className="player-statistics">
+      {statistics.map(([key, label]) => (
+        <div className="player-stat-card" key={key}>
+          <div className="stat">{Number(player[key]) || 0}</div>
+          <strong>{label}</strong>
+        </div>
+      ))}
+    </div>
+  );
 };
 
 export function Squad() {

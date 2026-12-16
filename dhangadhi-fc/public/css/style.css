@@ -1212,3 +1212,55 @@ footer.site{border-top:5px solid;border-image:var(--sunrise) 1;background:linear
 @media(max-width:600px){
   .hero.home-hero{background-image:radial-gradient(ellipse 90% 40% at 70% 104%,rgba(248,216,8,.4),transparent 70%),linear-gradient(180deg,rgba(6,24,47,.93) 0%,rgba(6,24,47,.84) 100%),url('/assets/home-team-background.jpg')}
 }
+/* PLAYER STATISTICS */
+.player-statistics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 16px;
+  margin: 28px 0;
+}
+
+.player-stat-card {
+  padding: 22px 14px;
+  background: #0a2f5c;
+  border: 2px solid #fdd305;
+  border-radius: 10px;
+  text-align: center;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.player-stat-card .stat {
+  color: #fdd305;
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.player-stat-card strong {
+  display: block;
+  margin-top: 8px;
+  color: #fff;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+.player-stat-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 22px #0a2f5c30;
+}
+
+@media (max-width: 600px) {
+  .player-statistics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .player-stat-card {
+    padding: 16px 8px;
+  }
+
+  .player-stat-card .stat {
+    font-size: 30px;
+  }
+}
