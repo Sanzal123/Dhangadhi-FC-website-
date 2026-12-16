@@ -1137,3 +1137,78 @@ footer.site .wrap{padding-top:40px;padding-bottom:40px}
   .language-switch{flex-wrap:nowrap}
 }
 
+/* Home page refinements */
+.hero.home-hero{border-bottom:6px solid var(--club-yellow)}
+.hero.home-hero::after{display:none}
+.home-hero .next-match>strong::after{display:none}
+.home-team .name{overflow-wrap:break-word;word-break:normal;font-size:clamp(17px,1.6vw,22px);line-height:1.15}
+
+.countdown{margin:0 0 18px;padding:14px 16px 12px;border-radius:6px;background:var(--club-navy);color:#fff}
+.countdown-label{display:block;margin-bottom:10px;color:var(--club-yellow);font-size:13px;font-weight:800;letter-spacing:.14em}
+.countdown-parts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.countdown-parts strong{display:block;font:700 clamp(30px,4vw,40px)/1 "Oswald","Noto Sans Devanagari",sans-serif;font-variant-numeric:tabular-nums}
+.countdown-parts small{display:block;margin-top:4px;color:#b9c9dc;font-size:12px;font-weight:700;letter-spacing:.1em}
+.countdown-now{color:var(--club-yellow);font-size:20px;font-weight:800;text-align:center}
+
+.spotlight{gap:clamp(32px,6vw,80px)}
+.spotlight-role{margin:0 0 20px;color:#dbe7f2;font-weight:700;letter-spacing:.04em}
+
+.home-merch .blue.kit{border:0;border-radius:12px;background:var(--club-navy);color:#fff;backdrop-filter:none;box-shadow:0 14px 36px rgba(7,30,60,.25)}
+.home-merch .blue.kit .stat{color:var(--club-yellow)}
+
+.fan-quote{margin:0;padding:24px 26px;border:1px solid rgba(7,30,60,.1);border-left:6px solid var(--club-yellow);border-radius:8px;background:#fff;box-shadow:var(--soft-shadow)}
+.fan-quote blockquote{margin:0 0 16px;color:var(--club-ink);font-size:19px;line-height:1.6}
+.fan-quote blockquote::before{content:"“";display:block;height:30px;color:var(--club-blue);font:800 60px/1 Georgia,serif}
+.fan-quote figcaption{display:flex;flex-direction:column;gap:2px}
+.fan-quote figcaption strong{color:var(--club-blue)}
+.fan-quote figcaption span{color:var(--club-muted);font-size:16px}
+
+html[lang=ne] .home-hero h1.big{font-size:clamp(44px,6.5vw,88px);line-height:1.2}
+
+@media(max-width:600px){
+  .hero.home-hero{background-image:linear-gradient(180deg,rgba(4,23,44,.93) 0%,rgba(4,23,44,.84) 100%),url('/assets/home-team-background.jpg')}
+  .home-hero h1.big{font-size:clamp(44px,13vw,64px)}
+  .countdown-parts{gap:4px}
+  .fan-quote{padding:20px}
+}
+
+/* Theme: the gold of sunrise, the depth of sky, the crest */
+:root{
+  --club-yellow:#f8d808;
+  --club-blue:#184888;
+  --club-navy:#06182f;
+  --club-ink:#0d2442;
+  --club-cream:#f7f9fc;
+  --sky-deep:#0b2c5a;
+  --sky-mist:#eaf1f9;
+  --sunrise:linear-gradient(100deg,#f8d808 0%,#f6b900 62%,#f4a300 100%);
+}
+::selection{background:var(--club-yellow);color:var(--club-navy)}
+body{background-color:var(--club-cream);background-image:radial-gradient(circle at 12% 0%,rgba(248,216,8,.1),transparent 28rem),radial-gradient(circle at 92% 55%,rgba(24,72,136,.06),transparent 26rem)}
+
+header.site{background:var(--sunrise);border-bottom:0;box-shadow:0 8px 28px rgba(6,24,47,.16)}
+.hero{background:var(--sunrise)}
+.cream{background:#fff8e1}
+.pale{background:var(--sky-mist)}
+h2.title::after,.blue h2.title::after{background:var(--sunrise)}
+
+section.blue{position:relative;overflow:hidden;background:linear-gradient(170deg,var(--sky-deep) 0%,var(--club-navy) 100%)}
+section.blue>.wrap{position:relative}
+section.blue::before{position:absolute;right:-70px;bottom:-90px;width:440px;height:480px;content:"";background:url('/assets/crest.png') center/contain no-repeat;opacity:.07;pointer-events:none}
+
+.blue .btn:not(.line),.home-hero .btn:not(.line){border-color:transparent;background:var(--sunrise);color:var(--club-navy)}
+
+.hero.home-hero{
+  background-image:radial-gradient(ellipse 70% 55% at 80% 108%,rgba(248,216,8,.45),transparent 70%),linear-gradient(90deg,rgba(6,24,47,.96) 0%,rgba(6,24,47,.84) 48%,rgba(6,24,47,.3) 78%,rgba(6,24,47,.18) 100%),url('/assets/home-team-background.jpg');
+  background-size:auto,auto,cover;
+  background-position:center,center,center 32%;
+  background-repeat:no-repeat;
+  border-bottom:0;
+}
+.hero.home-hero::after{display:block;top:auto;right:0;bottom:0;left:0;width:auto;height:6px;background:var(--sunrise)}
+
+footer.site{border-top:5px solid;border-image:var(--sunrise) 1;background:linear-gradient(180deg,var(--sky-deep) 0%,var(--club-navy) 100%)}
+
+@media(max-width:600px){
+  .hero.home-hero{background-image:radial-gradient(ellipse 90% 40% at 70% 104%,rgba(248,216,8,.4),transparent 70%),linear-gradient(180deg,rgba(6,24,47,.93) 0%,rgba(6,24,47,.84) 100%),url('/assets/home-team-background.jpg')}
+}

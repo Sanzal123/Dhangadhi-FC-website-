@@ -209,6 +209,15 @@ const translations = {
   'You are signed out.': 'तपाईं साइन आउट हुनुभयो।',
   'Date to be announced': 'मिति घोषणा हुन बाँकी',
   'Rs.': 'रु.',
+  'KICK-OFF IN': 'खेल सुरु हुन बाँकी',
+  'Kick-off time!': 'खेल सुरु हुने समय!',
+  'Time until kick-off': 'खेल सुरु हुन बाँकी समय',
+  'DAYS': 'दिन',
+  'HRS': 'घण्टा',
+  'MIN': 'मिनेट',
+  'SEC': 'सेकेन्ड',
+  'Voices from the stands': 'दर्शकदीर्घाका आवाज',
+  'WHAT THE DREAMERS SAY': 'ड्रीमर्सहरू के भन्छन्',
 };
 
 const LanguageContext = createContext(null);
