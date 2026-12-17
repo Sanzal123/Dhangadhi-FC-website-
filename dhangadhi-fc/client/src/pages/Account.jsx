@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+﻿import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { FormStatus, Section, Title } from '../components.jsx';
 import { post } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -7,10 +7,10 @@ import { rs, useApi } from '../hooks.js';
 import { useLanguage } from '../language.jsx';
 
 function AccountAccess({ mode, onAuthenticated, onAccountNotFound, onVerificationPending }) {
+  const navigate = useNavigate();
   const { t } = useLanguage();
   const [form, setForm] = useState({ busy: false, error: '', message: '' });
   const register = mode === 'register';
-  const navigate = useNavigate();
 
   async function submit(event) {
     event.preventDefault();
@@ -46,18 +46,33 @@ function AccountAccess({ mode, onAuthenticated, onAccountNotFound, onVerificatio
       {register && <label>{t('Phone (optional)')}<input type="tel" name="phone" autoComplete="tel" maxLength="30" /></label>}
       <label>{t('Password')}<input type="password" name="password" autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 12 : undefined} maxLength="128" required /></label>
       {register && <small>{t('Use at least 12 characters. Your email is your sign-in name.')}</small>}
-      <button className="btn" type="submit" disabled={form.busy}>{t(form.busy ? 'PLEASE WAIT…' : register ? 'CREATE ACCOUNT' : 'SIGN IN')}</button>
+      <button className="btn" type="submit" disabled={form.busy}>{t(form.busy ? 'PLEASE WAITâ€¦' : register ? 'CREATE ACCOUNT' : 'SIGN IN')}</button>
       <FormStatus form={form} />
     </form>
   );
 }
 
-function VerificationPending({ email, message, onBack }) {
+function VerificationPending({ email, message, onBack, onVerified }) {
   const { t } = useLanguage();
+  const [code, setCode] = useState('');
   const [form, setForm] = useState({ busy: false, error: '', message: '' });
+
+  async function submit(event) {
+    event.preventDefault();
+    setForm({ busy: true, error: '', message: '' });
+
+    try {
+      const result = await post('/account/verify', { email, code });
+      onVerified(result.user);
+    } catch (error) {
+      setForm({ busy: false, error: error.message, message: '' });
+    }
+  }
 
   async function resend() {
     setForm({ busy: true, error: '', message: '' });
+    setCode('');
+
     try {
       const result = await post('/account/verification/resend', { email });
       setForm({ busy: false, error: '', message: result.message });
@@ -68,16 +83,40 @@ function VerificationPending({ email, message, onBack }) {
 
   return (
     <div className="card stack account-form">
-      <h2 className="title">{t('CHECK YOUR EMAIL')}</h2>
+      <h2 className="title">{t('VERIFY YOUR EMAIL')}</h2>
       <p>{t(message)}</p>
-      <p>{t('Verification link sent to')} <strong>{email}</strong>{t('. The link expires after 24 hours.')}</p>
-      <button className="btn" type="button" onClick={resend} disabled={form.busy}>{t(form.busy ? 'SENDING…' : 'RESEND VERIFICATION EMAIL')}</button>
+      <p>{t('Six-digit verification code sent to')} <strong>{email}</strong>.</p>
+
+      <form className="stack" onSubmit={submit}>
+        <label>
+          {t('Verification code')}
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]{6}"
+            maxLength="6"
+            value={code}
+            onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+            placeholder="123456"
+            required
+          />
+        </label>
+        <small>{t('The code expires after 10 minutes.')}</small>
+        <button className="btn" type="submit" disabled={form.busy || code.length !== 6}>
+          {t(form.busy ? 'PLEASE WAIT...' : 'VERIFY EMAIL')}
+        </button>
+      </form>
+
+      <button className="btn line" type="button" onClick={resend} disabled={form.busy}>
+        {t(form.busy ? 'SENDING...' : 'RESEND VERIFICATION CODE')}
+      </button>
+
       <FormStatus form={form} />
       <button className="btn line" type="button" onClick={onBack}>{t('BACK TO SIGN IN')}</button>
     </div>
   );
 }
-
 function ProfileForm({ user, onUpdated }) {
   const { t } = useLanguage();
   const [name, setName] = useState(user.name);
@@ -104,7 +143,7 @@ function ProfileForm({ user, onUpdated }) {
       <p>{t('Email')}<br /><strong>{user.email}</strong></p>
       <label>{t('Your name')}<input name="name" autoComplete="name" maxLength="80" value={name} onChange={(event) => setName(event.target.value)} required /></label>
       <label>{t('Phone (optional)')}<input type="tel" name="phone" autoComplete="tel" maxLength="30" value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
-      <button className="btn" type="submit" disabled={form.busy}>{t(form.busy ? 'SAVING…' : 'SAVE DETAILS')}</button>
+      <button className="btn" type="submit" disabled={form.busy}>{t(form.busy ? 'SAVINGâ€¦' : 'SAVE DETAILS')}</button>
       <FormStatus form={form} />
     </form>
   );
@@ -117,7 +156,7 @@ function OrderHistory() {
   return (
     <div className="stack gap">
       <h2 className="title">{t('YOUR ORDERS')}</h2>
-      {error ? <p className="empty" role="alert">{t(error.message)}</p> : !data ? <p>{t('Loading your orders…')}</p> : data.length ? (
+      {error ? <p className="empty" role="alert">{t(error.message)}</p> : !data ? <p>{t('Loading your ordersâ€¦')}</p> : data.length ? (
         data.map((order) => {
           const date = new Date(order.created);
           const placed = Number.isNaN(date.getTime()) ? String(order.created || '') : date.toLocaleString(language === 'ne' ? 'ne-NP' : undefined);
@@ -126,7 +165,7 @@ function OrderHistory() {
             <div key={order.id} className="card stack">
               <div className="row between"><strong>{t('Order #{id}').replace('{id}', order.id)}</strong><strong>{rs(order.total, language)}</strong></div>
               <p>{order.items}</p>
-              <small>{t('Placed {date} · {status}').replace('{date}', placed).replace('{status}', status)}</small>
+              <small>{t('Placed {date} Â· {status}').replace('{date}', placed).replace('{status}', status)}</small>
             </div>
           );
         })
@@ -136,15 +175,16 @@ function OrderHistory() {
 }
 
 export default function Account() {
+  const navigate = useNavigate();
   const { t } = useLanguage();
   const { ready, user, error, setUser } = useAuth();
   const [mode, setMode] = useState('login');
   const [logout, setLogout] = useState({ busy: false, error: '' });
   const [verificationEmail, setVerificationEmail] = useState('');
   const [verificationMessage, setVerificationMessage] = useState('');
-  const [searchParams] = useSearchParams();
+  const [successMessage, setSuccessMessage] = useState('');
 
-  if (!ready) return <p className="wrap loading">{t('Loading account…')}</p>;
+  if (!ready) return <p className="wrap loading">{t('Loading account...')}</p>;
   if (error) return <Section><div className="narrow"><Title text={t('Fan account')} /><h1 className="title">{t('ACCOUNT UNAVAILABLE')}</h1><p className="empty" role="alert">{t(error)}</p></div></Section>;
 
   async function signOut() {
@@ -163,8 +203,7 @@ export default function Account() {
       <Title text={t('Fan account')} />
       <Section>
         <div className="narrow">
-          {searchParams.get('verification') === 'success' && <p className="empty" role="status">{t('Your email is verified. You can now sign in.')}</p>}
-          {searchParams.get('verification') === 'invalid' && <p className="empty" role="alert">{t('That verification link is invalid or expired. Sign in to request another email.')}</p>}
+          {successMessage && <p className="empty" role="status">{t(successMessage)}</p>}
           {user ? (
             <>
               <h1 className="title">{t('YOUR FAN ACCOUNT')}</h1>
@@ -172,7 +211,7 @@ export default function Account() {
               <ProfileForm user={user} onUpdated={setUser} />
               <OrderHistory />
               <div className="stack gap">
-                <button className="btn line" type="button" onClick={signOut} disabled={logout.busy}>{t(logout.busy ? 'SIGNING OUT…' : 'SIGN OUT')}</button>
+                <button className="btn line" type="button" onClick={signOut} disabled={logout.busy}>{t(logout.busy ? 'SIGNING OUT...' : 'SIGN OUT')}</button>
                 {logout.error && <p className="empty" role="alert">{t(logout.error)}</p>}
               </div>
             </>
@@ -185,6 +224,13 @@ export default function Account() {
                 onBack={() => {
                   setVerificationEmail('');
                   setMode('login');
+                }}
+                onVerified={(verifiedUser) => {
+                  setUser(verifiedUser);
+                  setVerificationEmail('');
+                  setMode('login');
+                  setSuccessMessage('');
+                  navigate('/');
                 }}
               />
             </>
@@ -200,6 +246,7 @@ export default function Account() {
                 onVerificationPending={(email, message) => {
                   setVerificationEmail(email);
                   setVerificationMessage(message);
+                  setSuccessMessage('');
                 }}
               />
               <p className="gap">
@@ -215,3 +262,13 @@ export default function Account() {
     </>
   );
 }
+
+
+
+
+
+
+
+
+
+

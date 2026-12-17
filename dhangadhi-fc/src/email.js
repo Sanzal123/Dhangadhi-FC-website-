@@ -1,4 +1,4 @@
-const nodemailer = require('nodemailer');
+﻿const nodemailer = require('nodemailer');
 
 function mailConfig() {
   const host = String(process.env.SMTP_HOST || '').trim();
@@ -35,10 +35,8 @@ function assertEmailConfigured() {
   mailConfig();
 }
 
-async function sendVerificationEmail(to, token) {
+async function sendVerificationEmail(to, code) {
   const config = mailConfig();
-  const verificationUrl = new URL('/api/account/verify', config.appUrl);
-  verificationUrl.searchParams.set('token', token);
 
   const transport = nodemailer.createTransport({
     host: config.host,
@@ -53,12 +51,13 @@ async function sendVerificationEmail(to, token) {
   await transport.sendMail({
     from: config.from,
     to,
-    subject: 'Verify your Dhangadhi FC account',
+    subject: 'Your Dhangadhi FC verification code',
     text: [
       'Thanks for creating a Dhangadhi FC fan account.',
       '',
-      'Verify your email address using this link. It expires in 24 hours:',
-      verificationUrl.href,
+      `Your email verification code is: ${code}`,
+      '',
+      'This code expires in 10 minutes. Enter it on the Dhangadhi FC website to verify your email.',
       '',
       'If you did not create this account, you can ignore this message.',
     ].join('\n'),

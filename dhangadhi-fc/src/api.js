@@ -1,4 +1,4 @@
-const crypto = require('node:crypto');
+﻿const crypto = require('node:crypto');
 const router = require('express').Router();
 const { col, all, get, insert, update, toId, hashPassword, checkPassword } = require('./db');
 const { assertEmailConfigured, sendVerificationEmail } = require('./email');
@@ -28,7 +28,7 @@ const count = (req) => (req.session.cart || []).reduce((n, i) => n + i.qty, 0);
 const allNews = () => all('news', {}, { sort: { date: -1, id: -1 } });
 const allSponsors = () => all('sponsors', {}, { sort: { sort: 1, id: 1 } });
 const publicUser = ({ id, name, email, phone }) => ({ id, name, email, phone });
-const tokenHash = (token) => crypto.createHash('sha256').update(token).digest('hex');
+const codeHash = (code) => crypto.createHash('sha256').update(code).digest('hex');
 
 function regenerateSession(req, userId) {
   const cart = req.session.cart;
@@ -57,29 +57,39 @@ async function issueVerificationEmail(res, user) {
     return fail(res, 'Email verification is not set up yet. Please contact the site administrator.', 503);
   }
 
-  const token = crypto.randomBytes(32).toString('base64url');
+  const code = String(crypto.randomInt(100000, 1000000));
+
   const result = await update(
     'users',
     {
       id: user.id,
       email_verified: 0,
-      $or: [{ verification_sent_at: null }, { verification_sent_at: { $lt: new Date(Date.now() - 60 * 1000) } }],
+      $or: [
+        { verification_sent_at: null },
+        { verification_sent_at: { $lt: new Date(Date.now() - 60 * 1000) } },
+      ],
     },
     {
-      verification_token_hash: tokenHash(token),
-      verification_expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      verification_code_hash: codeHash(code),
+      verification_expires: new Date(Date.now() + 10 * 60 * 1000),
       verification_sent_at: new Date(),
+      verification_attempts: 0,
+      verification_token_hash: null,
     }
   );
-  if (!result.changes) return fail(res, 'Please wait one minute before requesting another verification email.', 429);
+
+  if (!result.changes) {
+    return fail(res, 'Please wait one minute before requesting another verification code.', 429);
+  }
 
   try {
-    await sendVerificationEmail(user.email, token);
+    await sendVerificationEmail(user.email, code);
   } catch (error) {
     console.error('Verification email delivery failed:', error.code || error.message);
     return fail(res, 'We could not send the verification email. Please try again later.', 503);
   }
-  return done(res, 'Verification email sent. Check your inbox for the confirmation link.');
+
+  return done(res, 'A six-digit verification code has been sent to your email. Enter it here to verify your account.');
 }
 
 router.get('/session', async (req, res) => {
@@ -93,28 +103,66 @@ router.post('/account/register', async (req, res) => {
   const name = text(req.body.name, 80);
   const email = text(req.body.email, 191).toLowerCase();
   const phone = text(req.body.phone, 30);
+  const password = String(req.body.password ?? '');
+
   if (!name || String(req.body.name ?? '').trim().length > 80 || !isEmail(email) || email.length > 191) {
     return fail(res, 'Enter a name and a valid email address.');
   }
-  const existing = await get('users', { email });
-  if (existing) {
-    if (existing.email_verified) return fail(res, 'An account with that email already exists.', 409);
-    await update('users', { id: existing.id, email_verified: 0 }, { name, phone });
-    return issueVerificationEmail(res, { id: existing.id, email });
+
+  if (password.length < 12 || password.length > 128) {
+    return fail(res, 'Your password must be between 12 and 128 characters.');
   }
+
   if (!emailConfigurationAvailable()) {
     return fail(res, 'Email verification is not set up yet. Please contact the site administrator.', 503);
   }
 
+  const password_hash = hashPassword(password);
+  const existing = await get('users', { email });
+
+  if (existing) {
+    if (existing.email_verified) {
+      return fail(res, 'An account with that email already exists.', 409);
+    }
+
+    await update(
+      'users',
+      { id: existing.id, email_verified: 0 },
+      { name, phone, password_hash }
+    );
+
+    return issueVerificationEmail(res, { id: existing.id, email });
+  }
+
   let result;
+
   try {
-    result = await insert('users', { name, email, phone, password_hash: '', email_verified: 0 });
+    result = await insert('users', {
+      name,
+      email,
+      phone,
+      password_hash,
+      email_verified: 0,
+    });
   } catch (error) {
     if (error.code === 11000) {
       const account = await get('users', { email });
-      if (account?.email_verified) return fail(res, 'An account with that email already exists.', 409);
-      if (account) return issueVerificationEmail(res, { id: account.id, email });
+
+      if (account?.email_verified) {
+        return fail(res, 'An account with that email already exists.', 409);
+      }
+
+      if (account) {
+        await update(
+          'users',
+          { id: account.id, email_verified: 0 },
+          { name, phone, password_hash }
+        );
+
+        return issueVerificationEmail(res, { id: account.id, email });
+      }
     }
+
     throw error;
   }
 
@@ -162,34 +210,63 @@ router.post('/account/verification/resend', async (req, res) => {
   return done(res, 'If your account needs verification, a new email has been sent.');
 });
 
-const isToken = (v) => /^[A-Za-z0-9_-]{43}$/.test(v);
-
-// The email link only opens the password form; the account is verified when the form is sent
-router.get('/account/verify', (req, res) => {
-  const token = String(req.query.token || '');
-  res.redirect(isToken(token) ? `/account?token=${token}` : '/account?verification=invalid');
-});
-
 router.post('/account/verify', async (req, res) => {
-  const token = String(req.body.token ?? '');
-  const password = String(req.body.password ?? '');
-  if (password.length < 12 || password.length > 128) {
-    return fail(res, 'Your password must be between 12 and 128 characters.');
+  const email = text(req.body.email, 191).toLowerCase();
+  const code = String(req.body.code ?? '').trim();
+
+  if (!isEmail(email) || email.length > 191 || !/^\d{6}$/.test(code)) {
+    return fail(res, 'Enter a valid email address and six-digit verification code.');
   }
 
-  const result = isToken(token) && await update(
+  const account = await get('users', { email, email_verified: 0 });
+
+  if (!account || !account.verification_code_hash || !account.verification_expires ||
+      new Date(account.verification_expires).getTime() <= Date.now()) {
+    return fail(res, 'That verification code is invalid or expired. Request a new code.');
+  }
+
+  const attempts = Number(account.verification_attempts || 0);
+
+  if (attempts >= 5) {
+    return fail(res, 'Too many incorrect attempts. Request a new verification code.', 429);
+  }
+
+  if (codeHash(code) !== account.verification_code_hash) {
+    await update(
+      'users',
+      { id: account.id, email_verified: 0 },
+      { verification_attempts: attempts + 1 }
+    );
+
+    return fail(res, 'Incorrect verification code. Please check your email and try again.');
+  }
+
+  const result = await update(
     'users',
-    { verification_token_hash: tokenHash(token), email_verified: 0, verification_expires: { $gt: new Date() } },
     {
-      password_hash: hashPassword(password),
+      id: account.id,
+      email_verified: 0,
+      verification_code_hash: codeHash(code),
+      verification_expires: { $gt: new Date() },
+      verification_attempts: { $lt: 5 },
+    },
+    {
       email_verified: 1,
-      verification_token_hash: null,
+      verification_code_hash: null,
       verification_expires: null,
       verification_sent_at: null,
+      verification_attempts: 0,
+      verification_token_hash: null,
     }
   );
-  if (!result?.changes) return fail(res, 'That verification link is invalid or expired. Sign in to request another email.');
-  return done(res, 'Your email is verified. You can now sign in.');
+
+  if (!result.changes) {
+    return fail(res, 'That verification code is invalid or expired. Request a new code.');
+  }
+
+  const user = publicUser(account);
+const csrf = await regenerateSession(req, user.id);
+return done(res, 'Your email is verified successfully.', { user, csrf });
 });
 
 router.post('/account/profile', async (req, res) => {
@@ -329,3 +406,4 @@ router.post('/subscribe', async (req, res) => {
 router.use((req, res) => fail(res, 'Not found', 404));
 
 module.exports = router;
+
