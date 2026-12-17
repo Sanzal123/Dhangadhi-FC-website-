@@ -1,4 +1,4 @@
-const path = require('node:path');
+﻿const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const express = require('express');
@@ -32,7 +32,7 @@ players: {
   ]
 },
   staff: { title: 'Staff', fields: [f('role', 'text', required), f('name', 'text', required), f('bio', 'textarea'), f('image', 'file')] },
-  matches: { title: 'Matches', fields: [f('opponent', 'text', required), f('stage'), f('home_away', 'select', { options: ['home', 'away', 'neutral'] }), f('kickoff', 'datetime-local'), f('venue'), f('status', 'select', { options: ['scheduled', 'finished'] }), f('our_score', 'number'), f('their_score', 'number'), f('report', 'textarea')] },
+  matches: { title: 'Matches', fields: [f('opponent', 'text', required), f('stage'), f('home_away', 'select', { options: ['home', 'away', 'neutral'] }), f('kickoff', 'datetime-local'), f('venue'), f('status', 'select', { options: ['scheduled', 'live', 'finished'] }), f('our_score', 'number'), f('their_score', 'number'), f('report', 'textarea')] },
   products: { title: 'Products', fields: [f('name', 'text', required), f('price', 'number', required), f('custom_price', 'number'), f('sizes'), f('stock', 'number'), f('description', 'textarea'), f('image', 'file')] },
   sponsors: { title: 'Sponsors', fields: [f('name', 'text', required), f('link', 'url'), f('sort', 'number'), f('image', 'file')] },
   quotes: { title: 'Fan quotes', fields: [f('quote', 'textarea', required), f('name'), f('town'), f('approved', 'checkbox')] },
@@ -140,3 +140,4 @@ module.exports = (checkToken) => {
   });
   return router;
 };
+

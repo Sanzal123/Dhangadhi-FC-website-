@@ -3,7 +3,7 @@ import { Heading, Hero, Page, Section, Versus, opponentLogo } from '../component
 import { when } from '../hooks.js';
 import { useLanguage } from '../language.jsx';
 
-const TABS = [['fixtures', 'FIXTURES'], ['results', 'RESULTS']];
+const TABS = [['live', 'LIVE'], ['fixtures', 'FIXTURES'], ['results', 'RESULTS']];
 
 const Calendar = ({ match }) => {
   const { t } = useLanguage();
@@ -19,6 +19,7 @@ function List({ matches, empty }) {
     return (
       <Link key={m.id} className="card fixture-card" to={`/matches/${m.id}`}>
         <div className="fixture-main">
+          {m.status === 'live' && <span className="fixture-live-badge">{t('LIVE')}</span>}
           {m.stage && <small className="fixture-stage">{m.stage}</small>}
           <div className="fixture-teams">
             <span className="fixture-team"><img src="/assets/crest.png" alt="" /><span className="name">DHANGADHI FC</span></span>
@@ -26,7 +27,11 @@ function List({ matches, empty }) {
             <span className="fixture-team">{logo ? <img src={logo} alt="" /> : <span className="fixture-fallback">{initials}</span>}<span className="name">{m.opponent.toUpperCase()}</span></span>
           </div>
         </div>
-        {m.status === 'finished' && <span className="fixture-score">{m.our_score ?? '-'} - {m.their_score ?? '-'}</span>}
+        {(m.status === 'finished' || m.status === 'live') && (
+  <span className="fixture-score">
+    {m.our_score ?? '-'} - {m.their_score ?? '-'}
+  </span>
+)}
         <span className="fixture-meta"><span>{when(m.kickoff, language)}</span><span>{m.venue}</span></span>
       </Link>
     );
@@ -36,12 +41,16 @@ function List({ matches, empty }) {
 export function Matches() {
   const { t } = useLanguage();
   return (
-    <Page url="/matches" title="Matches">{({ next, fixtures, results }) => (<>
+    <Page url="/matches" title="Matches">{({ next, live, fixtures, results }) => (<>
       <Hero kicker={t('Match day is our day')} heading={t('MATCH CENTRE')}>
         <div className="row">{TABS.map(([id, label]) => <a key={id} className="btn line" href={`#${id}`}>{t(label)}</a>)}</div>
       </Hero>
       {next && <Section tone="blue" inner="center"><strong>{t('NEXT MATCH')}</strong><Versus match={next} />
         <div className="row mid"><Link className="btn" to={`/matches/${next.id}`}>{t('MATCH DETAILS')}</Link><Calendar match={next} /></div></Section>}
+      <Section id="live" tone="blue">
+  <Heading>LIVE MATCHES</Heading>
+  <List matches={live} empty="No live matches right now." />
+</Section>
       <Section id="fixtures"><Heading>SCHEDULED FIXTURES</Heading><List matches={fixtures} empty="More fixtures coming soon." /></Section>
       <Section id="results" tone="pale"><Heading>RESULTS</Heading><List matches={results} empty="No results to display yet." /></Section>
     </>)}</Page>

@@ -301,6 +301,7 @@ router.get('/news', async (req, res) => res.json(await allNews()));
 router.get('/news/:id', one('news'));
 router.get('/matches', async (req, res) => res.json({
   next: await nextMatch() || null,
+    live: await all('matches', { status: 'live' }, { sort: { kickoff: -1 } }),
   fixtures: (await all('matches', { status: 'scheduled' })).sort((a, b) => (!a.kickoff - !b.kickoff) || String(a.kickoff || '').localeCompare(String(b.kickoff || ''))),
   results: await all('matches', { status: 'finished' }, { sort: { kickoff: -1 } }),
 }));

@@ -1264,3 +1264,20 @@ footer.site{border-top:5px solid;border-image:var(--sunrise) 1;background:linear
     font-size: 30px;
   }
 }
+/* Live match styling */
+.fixture-live-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  background: #d71920;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.fixture-card:has(.fixture-live-badge) {
+  border-left-color: #d71920;
+}
