@@ -41,7 +41,11 @@ function List({ matches, empty }) {
 export function Matches() {
   const { t } = useLanguage();
   return (
-    <Page url="/matches" title="Matches">{({ next, live, fixtures, results }) => (<>
+    <Page
+      url="/matches"
+      title="Dhangadhi FC Fixtures, Live Scores & Results"
+      description="Follow Dhangadhi FC fixtures, live match updates, football scores, match venues and results from the Nepal Football League."
+    >{({ next, live, fixtures, results }) => (<>
       <Hero kicker={t('Match day is our day')} heading={t('MATCH CENTRE')}>
         <div className="row">{TABS.map(([id, label]) => <a key={id} className="btn line" href={`#${id}`}>{t(label)}</a>)}</div>
       </Hero>
@@ -61,7 +65,21 @@ export function Match() {
   const { t } = useLanguage();
   const { id } = useParams();
   return (
-    <Page url={`/matches/${id}`} title={(m) => `${t('Dhangadhi FC v')} ${m.opponent}`}>{(match) => (<>
+    <Page
+      url={`/matches/${id}`}
+      title={(m) => `${t('Dhangadhi FC v')} ${m.opponent}`}
+      description={(m) => {
+        const details = [m.stage, m.venue, m.report]
+          .filter(Boolean)
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        const summary = details
+          ? `${m.opponent}: ${details}`
+          : `Match details and updates for Dhangadhi FC versus ${m.opponent}.`;
+        return summary.length > 155 ? `${summary.slice(0, 152)}...` : summary;
+      }}
+    >{(match) => (<>
       <Section tone="blue" inner="center"><strong>{t('MATCH DETAILS')}</strong><Versus match={match} /><p>{match.stage && `${match.stage} · `}{match.venue}</p><Calendar match={match} /></Section>
       <Section inner="narrow"><Heading kicker="Before you come">MATCH NOTES</Heading><p className="lines">{match.report}</p><p className="empty">{t('Online ticket sales are not connected yet.')}</p></Section>
     </>)}</Page>
