@@ -46,7 +46,11 @@ export function Squad() {
     requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior, block: 'start' }));
   }
   return (
-    <Page url="/squad" title="Squad">{({ featured, players, staff }) => (<>
+    <Page
+      url="/squad"
+      title="Dhangadhi FC Squad & Players"
+      description="Meet the Dhangadhi FC squad, including goalkeepers, defenders, midfielders, forwards and club staff. Explore player profiles and statistics."
+    >{({ featured, players, staff }) => (<>
       <Hero kicker={t('Meet the Dreamers')} heading={t('THE SQUAD')}>
         <p className="ink">{t('Meet the players and staff representing Dhangadhi FC.')}</p>
         <div className="row">{FILTERS.map((f) => <button key={f} className={`chip${f === filter ? ' on' : ''}`} aria-pressed={f === filter} onClick={() => navigateToSection(f)}>{t(f)}</button>)}</div>
@@ -65,7 +69,24 @@ export function Player() {
   const { t } = useLanguage();
   const { id } = useParams();
   return (
-    <Page url={`/players/${id}`} title={(p) => p.name}>{(player) => (<>
+    <Page
+      url={`/players/${id}`}
+      title={(p) => p.name}
+      description={(p) => {
+        const details = [
+          p.position,
+          Number(p.number) > 0 ? `Squad number ${p.number}` : '',
+          p.nickname,
+          p.bio
+        ].filter(Boolean).join('. ').replace(/\s+/g, ' ').trim();
+
+        const summary = details
+          ? `${p.name} - ${details}`
+          : `Explore ${p.name}'s player profile at Dhangadhi FC.`;
+
+        return summary.length > 155 ? `${summary.slice(0, 152)}...` : summary;
+      }}
+    >{(player) => (<>
       <Section tone="blue"><div className="split"><Photo player={player} />
         <div><div className="kicker">{player.position}{Number(player.number) > 0 ? ` · #${player.number}` : ''}</div><h1 className="title">{player.name}</h1>{player.nickname && <div className="kicker sm">{player.nickname}</div>}{player.bio && <p className="lines">{player.bio}</p>}<Stats player={player} /></div></div></Section>
       <Section><Link className="btn" to="/squad">{t('BACK TO SQUAD')}</Link></Section>
