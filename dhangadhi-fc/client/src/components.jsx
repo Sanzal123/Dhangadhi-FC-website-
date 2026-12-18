@@ -106,10 +106,13 @@ export function Page({ url, title, description, children }) {
   if (!data) return <p className="wrap loading">{t('Loading…')}</p>;
 
   const pageTitle = typeof title === 'function' ? title(data) : t(title);
+  const pageDescription = typeof description === 'function'
+    ? description(data)
+    : description;
 
   return (
     <>
-      <Title text={pageTitle} description={description} />
+      <Title text={pageTitle} description={pageDescription} />
       {children(data)}
     </>
   );

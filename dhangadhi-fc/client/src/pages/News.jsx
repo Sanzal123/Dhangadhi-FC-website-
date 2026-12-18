@@ -9,7 +9,11 @@ export function News() {
   const { t } = useLanguage();
   const [category, setCategory] = useState('ALL');
   return (
-    <Page url="/news" title="News">{(news) => {
+    <Page
+      url="/news"
+      title="Dhangadhi FC News"
+      description="Read the latest Dhangadhi FC news, match reports, club announcements, fan stories and updates from the Nepal Football League."
+    >{(news) => {
       const shown = news.filter((n) => category === 'ALL' || n.category === category);
       return (<>
         <Hero kicker={t('Stories from the club')} heading={t('LATEST NEWS')}>
@@ -25,7 +29,14 @@ export function Article() {
   const { t } = useLanguage();
   const { id } = useParams();
   return (
-    <Page url={`/news/${id}`} title={(p) => p.title}>{(post) => (<>
+    <Page
+      url={`/news/${id}`}
+      title={(post) => post.title}
+      description={(post) => {
+        const text = String(post.body || '').replace(/\s+/g, ' ').trim();
+        return text.length > 155 ? `${text.slice(0, 152)}...` : text;
+      }}
+    >{(post) => (<>
       <Hero kicker={post.category} heading={t('NEWS')} />
       <article className="wrap article-page">
         <header className="article-heading"><h1 className="article-title">{post.title}</h1><time className="article-date" dateTime={post.date}>{post.date}</time></header>
