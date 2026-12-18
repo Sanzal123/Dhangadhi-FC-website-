@@ -10,7 +10,11 @@ import { useLanguage } from '../language.jsx';
 export function Shop() {
   const { t, language } = useLanguage();
   return (
-    <Page url="/products" title="Shop">{(products) => (<>
+    <Page
+      url="/products"
+      title="Dhangadhi FC Official Merchandise & Shop"
+      description="Explore Dhangadhi FC merchandise, football kits and club products. View product details, available sizes and prices."
+    >{(products) => (<>
       <Hero kicker={t('Dhangadhi FC kits')} heading={t('WEAR THE COLORS.')}>
         <p className="ink">{t('Dhangadhi FC kit details and information on where to find club merchandise.')}</p>
       </Hero>
@@ -53,7 +57,18 @@ function ProductForm({ product }) {
 
 export function Product() {
   const { id } = useParams();
-  return <Page url={`/products/${id}`} title={(p) => p.name}>{(product) => <ProductForm product={product} />}</Page>;
+  return <Page
+    url={`/products/${id}`}
+    title={(p) => p.name}
+    description={(p) => {
+      const details = String(p.description || '').replace(/\s+/g, ' ').trim();
+      const summary = details
+        ? `${p.name} - ${details}`
+        : `Explore ${p.name} in the Dhangadhi FC merchandise shop.`;
+
+      return summary.length > 155 ? `${summary.slice(0, 152)}...` : summary;
+    }}
+  >{(product) => <ProductForm product={product} />}</Page>;
 }
 
 export function Cart() {
