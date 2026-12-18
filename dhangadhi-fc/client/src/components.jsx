@@ -98,16 +98,59 @@ export function Footer() {
 }
 
 // Loads data from the API, then draws the page with it
-export function Page({ url, title, children }) {
+export function Page({ url, title, description, children }) {
   const { data, error } = useApi(url);
   const { t } = useLanguage();
+
   if (error) return <Message title={error.status === 404 ? 'Page not found' : 'Something went wrong'} text={error.message} />;
   if (!data) return <p className="wrap loading">{t('Loading…')}</p>;
-  return <><Title text={typeof title === 'function' ? title(data) : t(title)} />{children(data)}</>;
+
+  const pageTitle = typeof title === 'function' ? title(data) : t(title);
+
+  return (
+    <>
+      <Title text={pageTitle} description={description} />
+      {children(data)}
+    </>
+  );
 }
 
-export function Title({ text }) {
-  useEffect(() => { document.title = `${text} | Dhangadhi FC`; }, [text]);
+export function Title({ text, description, url }) {
+  useEffect(() => {
+    const pageTitle = `${text} | Dhangadhi FC`;
+    const defaultDescription = 'Follow Dhangadhi FC for club news, squad updates, player profiles, fixtures, live scores and match results.';
+    const pageDescription = description || defaultDescription;
+    const canonicalUrl = url
+      ? new URL(url, 'https://dhangadhi-fc-website-1.onrender.com').href
+      : window.location.href.split('?')[0].split('#')[0];
+
+    document.title = pageTitle;
+
+    const setMeta = (selector, attribute, value, content) => {
+      let element = document.head.querySelector(selector);
+      if (!element) {
+        element = document.createElement('meta');
+        element.setAttribute(attribute, value);
+        document.head.appendChild(element);
+      }
+      element.setAttribute('content', content);
+    };
+
+    setMeta('meta[name="description"]', 'name', 'description', pageDescription);
+    setMeta('meta[property="og:title"]', 'property', 'og:title', pageTitle);
+    setMeta('meta[property="og:description"]', 'property', 'og:description', pageDescription);
+    setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', pageTitle);
+    setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', pageDescription);
+
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
+  }, [text, description, url]);
+
   return null;
 }
 

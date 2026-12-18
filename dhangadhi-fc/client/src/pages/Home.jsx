@@ -70,7 +70,11 @@ function Stats({ player }) {
 export default function Home() {
   const { language, t } = useLanguage();
   return (
-    <Page url="/home" title="Home">{({ match, news, product, sponsors, featured, quotes }) => {
+    <Page
+      url="/home"
+      title="Nepal Football League"
+      description="Discover Dhangadhi FC - explore the squad, player profiles, latest club news, upcoming fixtures, live match updates, results and club merchandise."
+    >{({ match, news, product, sponsors, featured, quotes }) => {
       const opponentCrest = match ? opponentLogo(match.opponent) : null;
       const opponentInitials = match ? match.opponent.split(/\s+/).map((word) => word[0]).join('').slice(0, 4).toUpperCase() : '';
       return (
