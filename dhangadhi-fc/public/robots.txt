@@ -1,5 +1,7 @@
 ﻿User-agent: *
 Allow: /
+Allow: /api/matches
+Allow: /api/session
 
 Disallow: /admin/
 Disallow: /account
