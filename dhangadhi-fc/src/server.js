@@ -4,16 +4,52 @@ const express = require('express');
 const session = require('express-session');
 const mongoStore = require('connect-mongo');
 const MongoStore = mongoStore.default || mongoStore;
-const { initDb, getClient, getDbName, getSetting, setSetting, newAdminPassword } = require('./db');
+const { initDb, getClient, getDbName, getSetting, setSetting, newAdminPassword, all } = require('./db');
 
 const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
-app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 app.use(express.json({ limit: '100kb' }));
 async function start() {
   await initDb();
+    // Dynamic XML sitemap for Google
+  app.get('/sitemap.xml', async (req, res) => {
+    try {
+      const baseUrl = 'https://dhangadhi-fc-website-1.onrender.com';
+
+          const [news, players, matches, products] = await Promise.all([
+        all('news'),
+        all('players'),
+        all('matches'),
+        all('products'),
+      ]);
+      const urls = [
+        '/',
+        '/news',
+        '/matches',
+        '/squad',
+        '/shop',
+        '/sponsors',
+        '/contact',
+        ...news.map(item => `/news/${item.id}`),
+        ...players.map(item => `/players/${item.id}`),
+        ...matches.map(item => `/matches/${item.id}`),
+        ...products.map(item => `/shop/${item.id}`),
+      ];
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map(url => `  <url><loc>${baseUrl}${url}</loc></url>`).join('\n')}
+</urlset>`;
+
+      res.type('application/xml').send(xml);
+    } catch (error) {
+      console.error('Sitemap generation failed:', error);
+      res.status(500).send('Unable to generate sitemap.');
+    }
+  });
+    app.use(express.static(path.join(__dirname, '..', 'public')));
   if (!await getSetting('session_secret')) await setSetting('session_secret', crypto.randomBytes(32).toString('hex'));
   if (!await getSetting('admin_hash')) {
     console.log('\n  FIRST RUN - your admin password (shown only once):');

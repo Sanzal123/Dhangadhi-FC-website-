@@ -1,0 +1,10 @@
+﻿User-agent: *
+Allow: /
+
+Disallow: /admin/
+Disallow: /account
+Disallow: /cart
+Disallow: /checkout
+Disallow: /api/
+
+Sitemap: https://dhangadhi-fc-website-1.onrender.com/sitemap.xml
