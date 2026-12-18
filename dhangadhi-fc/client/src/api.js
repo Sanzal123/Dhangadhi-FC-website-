@@ -14,7 +14,7 @@ export async function getSession() {
 }
 
 export async function get(url) {
-  const res = await fetch(`/api${url}`);
+  const res = await fetch(`/api${url}`, { cache: 'no-store' });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || 'Could not reach the server.'), { status: res.status });
   return data;
