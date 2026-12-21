@@ -3,6 +3,7 @@ Allow: /
 Allow: /api/matches
 Allow: /api/session
 Allow: /api/squad
+Allow: /api/players/
 
 Disallow: /admin/
 Disallow: /account
