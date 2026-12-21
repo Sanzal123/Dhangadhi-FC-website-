@@ -142,6 +142,7 @@ export function Title({ text, description, url }) {
     setMeta('meta[name="description"]', 'name', 'description', pageDescription);
     setMeta('meta[property="og:title"]', 'property', 'og:title', pageTitle);
     setMeta('meta[property="og:description"]', 'property', 'og:description', pageDescription);
+    setMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
     setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', pageTitle);
     setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', pageDescription);
 
